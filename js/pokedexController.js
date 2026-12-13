@@ -11,20 +11,17 @@ const FILTER_BUTTON = document.getElementById("filter-button-mobile")
 const PAGE_POKEDETAIL_CONTAINER_ID = "screen-detail-container" // details
 const PAGE_POKEDEX_CONTAINER_ID = "pokedex" // allpokemonContainer
 const body = document.getElementById("full-body");
-const pokedexPages = []
-const pokemonMapped = []
-const habitats = []
+const pokemonById = new Map()
+const detailPage = new DetailPage(1, "Poke Details", PAGE_POKEDETAIL_CONTAINER_ID, "")
+let filtersPage
 
-let currentPage;
-BACK_BUTTON.addEventListener("click",()=>{
-    pokedexPages[currentPage].hidePage()
-    currentPage -=1
-    pokedexPages[currentPage].showPage()
-    if(currentPage === 0){
-        body.classList.remove("full-pokedex")
-        SIDEBAR_ID.classList.remove("hidden")
-        BACK_BUTTON.classList.add("hidden")
-    }
+BACK_BUTTON.addEventListener("click", () => {
+    if (!filtersPage) return
+    detailPage.hidePage()
+    filtersPage.showPage()
+    body.classList.remove("full-pokedex")
+    SIDEBAR_ID.classList.remove("hidden")
+    BACK_BUTTON.classList.add("hidden")
 })
 
 FILTER_BUTTON.addEventListener("click",()=>{
@@ -33,22 +30,15 @@ FILTER_BUTTON.addEventListener("click",()=>{
 })
 
 export async function initPokedex(pokeApiUrl,numberOfPokemonToShow,pokeApiHabitats){
-    const filtersControllers =  await createFilterArea(SIDEBAR_ID)
-    const filtersPage = new FilterPage(
-    0,"Pokedex",PAGE_POKEDEX_CONTAINER_ID,filtersControllers)
-    pokedexPages.push(filtersPage)
-    currentPage = 0
-    const mappedData = await getPokeDataFromFetch(pokeApiUrl,numberOfPokemonToShow)
-    restoreBackground();
-    const recoveredMappedHabitatsData = await getHabitatDataFromFetch(pokeApiHabitats)
-    setPokemonsMapped(mappedData);
-    setHabitatsMapped(recoveredMappedHabitatsData)
-    
-    pokedexPages[currentPage].init(pokemonMapped,habitats)
-
-    const detailPage = new DetailPage(
-        1,"Poke Details", PAGE_POKEDETAIL_CONTAINER_ID,"")
-    pokedexPages.push(detailPage)
+    SIDEBAR_ID.inert = true
+    const filtersContainer = await createFilterArea(SIDEBAR_ID)
+    filtersPage = new FilterPage(0, "Pokedex", PAGE_POKEDEX_CONTAINER_ID, filtersContainer)
+    const pokemon = await getPokeDataFromFetch(pokeApiUrl, numberOfPokemonToShow)
+    const habitats = await getHabitatDataFromFetch(pokeApiHabitats)
+    for (const entry of pokemon) pokemonById.set(entry.number, entry)
+    await filtersPage.init(pokemon, habitats)
+    restoreBackground()
+    SIDEBAR_ID.inert = false
 }
 
 export function restoreBackground(){
@@ -60,27 +50,12 @@ export function setNotFound(){
 
 export function goToDetailsPage(pokeNumber){
 
+    const pokemon = pokemonById.get(Number(pokeNumber))
+    if (!pokemon) return
+    detailPage.fillPokeDetails(pokemon)
     body.classList.add("full-pokedex")
     SIDEBAR_ID.classList.add("hidden")
     BACK_BUTTON.classList.remove("hidden")
-    pokedexPages[currentPage].hidePage()
-    currentPage +=1
-    pokedexPages[1].fillPokeDetails(pokemonMapped[pokeNumber-1])
-    pokedexPages[1].showPage()
+    filtersPage.hidePage()
+    detailPage.showPage()
 }
-
-function setHabitatsMapped(mappedData) {
-    mappedData.forEach(habitat => {
-        habitats.push(habitat)
-    });
-  console.log("Stored mapped habitats data");
-  console.log(habitats);
-}
-
-function setPokemonsMapped(mappedData) {
-    mappedData.forEach((pokemon)=>{
-        pokemonMapped.push(pokemon)
-    })
-    console.log("Stored mapped pokemon data");
-    console.log(pokemonMapped);
-  }
