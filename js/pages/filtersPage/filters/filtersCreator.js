@@ -34,8 +34,10 @@ export async function createFilterArea(parentContainer)
     parentContainer.append(filtersContainer)
     parentContainer.append(clearFilterButton, applyFilterButton)
 
-    createDataDropdown(await fetchPokemonTypes(),typesDropdown)
-    createDataDropdown(await fetchPokemonHabitats(),habitatDropdown)
+    await Promise.all([
+        populateDropdown("type", typesDropdown),
+        populateDropdown("pokemon-habitat", habitatDropdown)
+    ])
     initController()
     return "searchBox"
 }
@@ -100,28 +102,15 @@ function createDropdownFilterById(searchBox, filterId,title) {
     return dropdown
 }
 
-async function fetchPokemonTypes() {
-    const pokeApiTypeUrl = "https://pokeapi.co/api/v2/type"
-    const typePetition = await fetch(pokeApiTypeUrl);
-    const typePetitionResponse = await typePetition.json();
-    return  typePetitionResponse
-}
-
-function createDataDropdown(recievedData, targetDropdown) {
-    const data = []
-
-    for (let index = 0; index < recievedData.count; index++) {
-      const element = recievedData.results[index];
-      data.push(element);
-      const option = document.createElement("option");
-      option.innerHTML = element.name;
-      targetDropdown.append(option);
+async function populateDropdown(resource, dropdown) {
+    let url = `https://pokeapi.co/api/v2/${resource}`;
+    while (url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+        const { results, next } = await response.json();
+        for (const { name } of results) {
+            dropdown.add(new Option(name, name));
+        }
+        url = next;
     }
-}
-
-async function fetchPokemonHabitats() {
-    const pokeApiTypeUrl = "https://pokeapi.co/api/v2/pokemon-habitat"
-    const typePetition = await fetch(pokeApiTypeUrl);
-    const typePetitionResponse = await typePetition.json();
-    return  typePetitionResponse
 }
