@@ -14,7 +14,7 @@ export default class IdFilter extends Filter{
             console.log(otherFilters.length)
             for(let i = 0 ; i < otherFilters.length; i++){
                 const element = document.getElementsByClassName("switch-input")[i]
-                if(element.checked && element.id != this.checkboxId){
+                if(element.checked && element.id != this.checkboxElement){
                     element.click()
                 }
             }

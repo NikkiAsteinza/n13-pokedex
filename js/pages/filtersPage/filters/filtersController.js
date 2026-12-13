@@ -8,7 +8,7 @@ import IdFilter from "./idFilter.js"
 
 const filters = []
 function applySelectedFilters() {
-  const isMobile = navigator.userAgentData.mobile; 
+  const isMobile = window.matchMedia("(max-width: 550px)").matches; 
   if(isMobile){
     const filtersContainer = document.getElementById("buttons")
     filtersContainer.style.display ="none"

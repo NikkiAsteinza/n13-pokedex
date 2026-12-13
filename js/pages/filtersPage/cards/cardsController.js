@@ -38,7 +38,7 @@ export function showCardsByFilter(filters) {
               return false;
             break;
           case "name":
-            if (!pokemon.name.includes(filter.getInputValue()))
+            if (!pokemon.name.includes(filter.getInputValue().trim().toLowerCase()))
               return false;
             break;
           case "type":
